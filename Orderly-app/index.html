@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orderly</title>
+<meta name="description" content="Offline order manager">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orderly">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('orderly-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+
+<header class="topbar">
+  <h1>Order<span>ly</span></h1>
+  <button id="installBtn" class="btn small primary" hidden>Install app</button>
+</header>
+
+<main>
+  <!-- ORDERS -->
+  <section id="view-orders" class="view active">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search name, phone, address, items, notes…" autocomplete="off">
+      <div class="filters">
+        <select id="filterStatus" aria-label="Filter by status"></select>
+        <select id="filterType" aria-label="Filter by type"></select>
+        <select id="sortBy" aria-label="Sort">
+          <option value="updated">Recent</option>
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="name">Name A–Z</option>
+          <option value="status">Status</option>
+        </select>
+      </div>
+    </div>
+    <div id="orderCount" class="muted small"></div>
+    <ul id="orderList" class="order-list"></ul>
+    <div id="emptyState" class="empty" hidden>
+      <div class="big">📋</div>
+      <p id="emptyText">No orders yet.<br>Tap <b>+</b> to add your first order.</p>
+    </div>
+  </section>
+
+  <!-- ITEMS -->
+  <section id="view-items" class="view">
+    <div class="toolbar">
+      <input id="itemSearch" type="search" placeholder="Search items…" autocomplete="off">
+    </div>
+    <div id="itemCount" class="muted small"></div>
+    <ul id="itemList" class="order-list"></ul>
+    <div id="itemsEmpty" class="empty" hidden>
+      <div class="big">📦</div>
+      <p id="itemsEmptyText">No items yet.<br>Tap <b>+</b> to add the things you sell.<br>Orders are made by picking from this list.</p>
+    </div>
+  </section>
+
+  <!-- TRANSFER -->
+  <section id="view-transfer" class="view">
+    <div class="card">
+      <h2>Send to another phone</h2>
+      <p class="muted small">Shows your data as QR codes, one at a time. The other phone takes a photo of each one. Works between Android and iPhone with no internet or Bluetooth.</p>
+      <label style="margin-top:8px">What to send</label>
+      <div class="send-choice">
+        <label class="check"><input type="checkbox" id="sendOrders" checked><span>Orders <span class="muted small" id="sendOrdersCount"></span></span></label>
+        <label class="check"><input type="checkbox" id="sendItems" checked><span>Items <span class="muted small" id="sendItemsCount"></span></span></label>
+      </div>
+      <p class="muted small" id="sendChoiceHint"></p>
+      <button id="sendBtn" class="btn primary block">Show codes</button>
+    </div>
+
+    <div class="card">
+      <h2>Receive from another phone</h2>
+      <p class="muted small">Take a photo of each code on the other phone's screen. It uses your normal camera, so there are no camera permissions to set up.</p>
+      <button id="receivePhotoBtn" class="btn primary block">📷 Receive by photos</button>
+    </div>
+
+    <div class="card">
+      <h2>Backups</h2>
+      <p class="muted small" id="backupInfo">No backup made yet.</p>
+      <div class="btn-row">
+        <button id="exportCsvBtn" class="btn">Save backup (CSV)</button>
+        <button id="importBtn" class="btn">Import CSV</button>
+      </div>
+      <input id="importFile" type="file" hidden>
+      <p class="muted small" style="margin-top:10px">The backup is a normal CSV file with all your orders and items. It also opens in any spreadsheet app.</p>
+    </div>
+
+    <div class="card">
+      <h2>Give someone the app</h2>
+      <p class="muted small">They scan this with their phone camera, open the link once while online, then install it. After that it works offline.</p>
+      <button id="shareAppBtn" class="btn block">Show app QR code</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view">
+    <div class="card">
+      <h2>Theme</h2>
+      <div id="themes" class="themes"></div>
+    </div>
+    <div class="card">
+      <h2>Prices</h2>
+      <label for="currency" style="margin-top:4px">Currency symbol</label>
+      <input id="currency" type="text" maxlength="5" placeholder="$" style="max-width:120px">
+      <p class="muted small" style="margin-top:8px">Prices are optional. When items have prices, orders show a total.</p>
+    </div>
+    <div class="card">
+      <h2>Order statuses</h2>
+      <div id="statusChips" class="chips"></div>
+      <div class="add-row"><input id="newStatus" type="text" placeholder="Add a status"><button id="addStatusBtn" class="btn small">Add</button></div>
+    </div>
+    <div class="card">
+      <h2>Order types</h2>
+      <div id="typeChips" class="chips"></div>
+      <div class="add-row"><input id="newType" type="text" placeholder="Add a type"><button id="addTypeBtn" class="btn small">Add</button></div>
+    </div>
+    <div class="card">
+      <h2>Storage</h2>
+      <p id="storageInfo" class="muted small">Checking…</p>
+      <button id="wipeBtn" class="btn danger block">Delete all orders on this phone</button>
+    </div>
+    <div class="card">
+      <h2>How to install</h2>
+      <button id="howInstallBtn" class="btn block">Show install steps</button>
+      <p class="muted small" style="margin-top:10px">Orderly v<span id="appVersion"></span><span id="compatNote"></span> · works offline · no account · data stays on this phone</p>
+    </div>
+  </section>
+</main>
+
+<button id="addBtn" class="fab" aria-label="New order">+</button>
+<button id="addItemBtn" class="fab" aria-label="New item" hidden>+</button>
+
+<nav class="tabbar">
+  <button data-view="orders" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9z"/><path d="M9 11h6M9 15h6"/></svg>
+    Orders
+  </button>
+  <button data-view="items">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+    Items
+  </button>
+  <button data-view="transfer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
+    Transfer
+  </button>
+  <button data-view="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    Settings
+  </button>
+</nav>
+
+<!-- Order editor -->
+<dialog id="orderDialog">
+  <form id="orderForm" class="dlg dlg-scroll" method="dialog" autocomplete="off">
+    <h3 id="orderDialogTitle">New order</h3>
+    <label for="fName">Customer name *</label>
+    <input id="fName" type="text" list="customerList" required>
+    <datalist id="customerList"></datalist>
+    <label for="fPhone">Phone number</label>
+    <input id="fPhone" type="tel" inputmode="tel">
+    <label for="fAddress">Address</label>
+    <textarea id="fAddress" rows="2"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label for="fType">Type</label><select id="fType"></select></div>
+      <div><label for="fStatus">Status</label><select id="fStatus"></select></div>
+    </div>
+    <label>Items *</label>
+    <div id="lineList" class="lines"></div>
+    <button type="button" id="addLineBtn" class="btn block">＋ Add item</button>
+    <div id="orderTotal" class="order-total" hidden></div>
+    <label for="fNotes">Notes</label>
+    <textarea id="fNotes" rows="2" placeholder="Delivery time, special requests…"></textarea>
+    <p id="orderMeta" class="muted small"></p>
+    <div class="actions">
+      <button type="button" id="deleteOrderBtn" class="btn danger">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" id="cancelOrderBtn" class="btn">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Send by QR -->
+<dialog id="sendDialog">
+  <div class="dlg dlg-scroll">
+    <h3>Let the other phone photograph these</h3>
+    <p class="muted small" id="sendSummary"></p>
+    <div class="qr-wrap">
+      <canvas id="sendCanvas" width="400" height="400"></canvas>
+      <div class="qr-status" id="sendStatus"></div>
+    </div>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn" id="prevBtn">◀ Back</button>
+      <button class="btn primary" id="nextBtn">Next code ▶</button>
+    </div>
+    <p class="muted small" style="margin-top:10px">After the other phone takes a photo of this code, tap <b>Next code</b>. Turn your screen brightness up for clearer photos.</p>
+    <label>Code size</label>
+    <div class="btn-row">
+      <button class="btn small" data-density="450">Easier to read</button>
+      <button class="btn small" data-density="800">Normal</button>
+      <button class="btn small" data-density="1200">Fewest photos</button>
+    </div>
+    <p class="muted small" style="margin-top:6px">If photos aren't being read, choose <b>Easier to read</b>. It uses more, simpler codes.</p>
+    <div class="actions"><button class="btn" id="closeSendBtn">Done</button></div>
+  </div>
+</dialog>
+
+<!-- Receive by QR -->
+<dialog id="scanDialog">
+  <div class="dlg dlg-scroll">
+    <h3>Receive orders</h3>
+    <ol class="steps small">
+      <li>On the other phone: <b>Transfer → Show codes</b>.</li>
+      <li>Here: tap <b>Take photo of code</b> and photograph the code on their screen. Fill the picture with it.</li>
+      <li>They tap <b>Next code ▶</b>, and you take the next photo. Repeat until all codes are in.</li>
+    </ol>
+    <button type="button" id="takePhotoBtn" class="btn primary block">📷 Take photo of code</button>
+    <button type="button" id="choosePhotosBtn" class="btn block" style="margin-top:8px">Choose photos from library…</button>
+    <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+    <input id="photoPick" type="file" accept="image/*" multiple hidden>
+    <div style="margin-top:12px" class="qr-status" id="scanStatus">Take a photo of the first code.</div>
+    <div class="progress" style="margin-top:8px"><div id="scanBar"></div></div>
+    <div class="dots-grid" id="scanDots"></div>
+    <p id="scanMissing" class="muted small" style="text-align:center;margin:6px 0 0"></p>
+    <div class="actions"><button type="button" class="btn" id="cancelScanBtn">Cancel</button></div>
+  </div>
+</dialog>
+
+<!-- App link QR -->
+<dialog id="appQrDialog">
+  <div class="dlg dlg-scroll">
+    <h3>Get Orderly</h3>
+    <div class="qr-wrap"><canvas id="appQrCanvas" width="320" height="320"></canvas>
+      <div class="small muted" id="appUrl" style="word-break:break-all;text-align:center"></div></div>
+    <p class="small">1. Scan with the phone camera and open the link (internet needed this one time).<br>2. Follow the install steps on screen.<br>3. After installing, it works completely offline.</p>
+    <div class="actions"><button class="btn primary" data-close>Done</button></div>
+  </div>
+</dialog>
+
+<!-- Install help -->
+<dialog id="installDialog">
+  <div class="dlg dlg-scroll">
+    <h3>Install Orderly</h3>
+    <h2 style="margin-top:12px">iPhone / iPad</h2>
+    <ol class="steps">
+      <li>Open this page in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button (square with an arrow), or the <b>⋯</b> menu then <b>Share</b>.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Keep <b>Open as Web App</b> switched on if you see it, then tap <b>Add</b>.</li>
+      <li>Open Orderly from the new Home Screen icon (not from Safari).</li>
+    </ol>
+    <h2 style="margin-top:14px">Android</h2>
+    <ol class="steps">
+      <li>Open this page in <b>Chrome</b>.</li>
+      <li>Tap <b>Install app</b> at the top of Orderly, or Chrome's <b>⋮</b> menu → <b>Add to Home screen</b> → <b>Install</b>.</li>
+      <li>Open Orderly from the new icon.</li>
+    </ol>
+    <p class="muted small">Open the app once after installing while still online, so everything is saved for offline use.</p>
+    <div class="actions"><button class="btn primary" data-close>Got it</button></div>
+  </div>
+</dialog>
+
+<!-- Item picker (choose items for an order) -->
+<dialog id="pickerDialog">
+  <div class="dlg">
+    <h3>Add items</h3>
+    <p class="muted small" style="margin:0 0 8px">Tap an item to add it. Tap again to add one more.</p>
+    <input id="pickerSearch" type="search" placeholder="Search items…" autocomplete="off">
+    <ul id="pickerList" class="picker-list"></ul>
+    <div class="actions">
+      <button type="button" class="btn" id="pickerNewBtn">＋ New item</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn primary" id="pickerDoneBtn">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Item editor -->
+<dialog id="itemDialog">
+  <form id="itemForm" class="dlg dlg-scroll" method="dialog" autocomplete="off">
+    <h3 id="itemDialogTitle">New item</h3>
+    <label for="iName">Item name *</label>
+    <input id="iName" type="text" required placeholder="e.g. Chocolate cake">
+    <label for="iPrice">Price (optional)</label>
+    <input id="iPrice" type="text" inputmode="decimal" placeholder="0.00">
+    <label for="iNotes">Description (optional)</label>
+    <textarea id="iNotes" rows="2" placeholder="Size, flavour, unit…"></textarea>
+    <p id="itemMeta" class="muted small"></p>
+    <div class="actions">
+      <button type="button" id="deleteItemBtn" class="btn danger">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" id="cancelItemBtn" class="btn">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Generic ask dialog -->
+<dialog id="askDialog">
+  <form class="dlg" method="dialog" id="askForm">
+    <h3 id="askTitle"></h3>
+    <p id="askMessage" style="white-space:pre-line"></p>
+    <input id="askInput" type="text" hidden autocomplete="off">
+    <label class="check" id="askCheckWrap" hidden><input type="checkbox" id="askCheck"><span id="askCheckText"></span></label>
+    <div class="actions">
+      <button type="button" class="btn" id="askCancel">Cancel</button>
+      <button type="submit" class="btn primary" id="askOk">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="lib/qrcode.js"></script>
+<script src="lib/jsQR.js"></script>
+<script src="lib/fflate.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
